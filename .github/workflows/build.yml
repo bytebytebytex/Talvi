@@ -1,0 +1,30 @@
+name: Сборка Talvi для Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Настройка
+        run: cmake -S . -B build -A x64
+      - name: Сборка
+        run: cmake --build build --config Release --target Talvi test_core --parallel
+      - name: Проверка ядра
+        run: ctest --test-dir build -C Release -R core --output-on-failure
+      - name: Упаковка
+        shell: bash
+        run: |
+          mkdir -p out/licenses
+          cp build/Release/Talvi.exe build/Release/icon.bmp out/
+          cp -r build/Release/fonts out/
+          cp build/_deps/sdl3-src/LICENSE.txt out/licenses/SDL.txt
+          cp build/_deps/imgui-src/LICENSE.txt out/licenses/DearImGui.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Talvi-windows
+          path: out
